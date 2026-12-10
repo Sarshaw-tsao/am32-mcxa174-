@@ -1,0 +1,38 @@
+# AM32 bootloader — MCXA174 port: patch for shared upstream files.
+# Apply at the root of a clean am32-firmware/AM32-bootloader checkout
+# (master @ d6c3b43f) AFTER copying the new Mcu/a174/ tree and
+# a174makefile.mk into place:
+#   git apply upstream-main-c-and-makefile.patch
+# The a174 files themselves are NOT in this patch (they are new files).
+#
+# What it does:
+#  - Makefile: add A174 to MCU_BUILDS, so a174makefile.mk is included
+#    and the A174_PB2 / A174_PC6 targets are created.
+#  - bootloader/main.c: FIRMWARE_RELATIVE_START is 0x4000 for MCXA174
+#    too (16 KB bootloader), so the application starts at 0x4000.
+#    Every other NXP branch in main.c is '#ifdef NXP', which the A174
+#    blutil.h also defines, so no further main.c change is needed.
+# UNVERIFIED: patch was checked with `git apply --check` against the
+# pristine upstream files; the resulting build was NOT compiled.
+--- a/Makefile
++++ b/Makefile
+@@ -21,7 +21,7 @@
+ include $(ROOT)/make/tools.mk
+ 
+ # MCU builds, if with _xxK then adds build with given flash size
+-MCU_BUILDS := E230 F031 F051 F415 F415_128K F421 G051_32K G051_64K G071 G071_64K L431 L431_128K G431 V203 L431_CAN F415_CAN G431_CAN A153 SITL_CAN
++MCU_BUILDS := E230 F031 F051 F415 F415_128K F421 G051_32K G051_64K G071 G071_64K L431 L431_128K G431 V203 L431_CAN F415_CAN G431_CAN A153 A174 SITL_CAN
+ 
+ # we support bootloader comms on a list of possible pins
+ BOOTLOADER_PINS = PB4 PA2 PA6 PA15 PA0 PB2
+--- a/bootloader/main.c
++++ b/bootloader/main.c
+@@ -65,7 +65,7 @@
+ #ifndef FIRMWARE_RELATIVE_START
+ // note: DRONECAN_SUPPORT is always defined (0 or 1) by the build, so test its
+ // value rather than defined(), to match the convention used elsewhere
+-#if defined(MCXA153) || DRONECAN_SUPPORT
++#if defined(MCXA153) || defined(MCXA174) || DRONECAN_SUPPORT
+ #define FIRMWARE_RELATIVE_START 0x4000
+ #else
+ #define FIRMWARE_RELATIVE_START 0x1000
