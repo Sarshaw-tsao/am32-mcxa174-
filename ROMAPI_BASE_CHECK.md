@@ -45,3 +45,21 @@ README 第 141 行「最高風險、須以 RM 確認」的說法可以降級—�
   確認，剩餘風險收斂為 flash vtable 順序待 RM 確認。
 - 上板驗證時先讀 `ROMAPI_GetVersion()` / `FLASH_GetProperty` 回來的值是否合理，
   再做第一次 erase——若 version 或 flash size 明顯不對，先停手。
+
+## 附註：2026-12-11 vtable 對照與 IFR 欄位修正
+
+- 最新 SDK（mcux-sdk main）`drivers/mcxa_romapi/fsl_romapi.h` v2.0.0 已有
+  MCXA 通用 ROMAPI 支援，`romapi_flashiap` 範例支援板清單列出 FRDM-MCXA174；
+  README 第 141 行原稱「SDK 中沒有 A174 的 `fsl_romapi.h`」已過時，該說法只對
+  當時 vendored 的舊版 SDK v2.0（2024-10-29）成立。
+- 對照發現移植的 `flash_driver_interface_t` 有一處錯誤：因
+  `FSL_FEATURE_ROMAPI_IFR` 為 0，移植用 `#if` 排除了三個 `ifr_verify_erase_*`
+  欄位；但 SDK 標頭裡這三欄無條件存在。移植版的 `flash_read` / `version`
+  因此比 SDK 佈局提前 3 個 word（12 bytes），`eeprom.c` 的 `read_flash_bin()`
+  會誤調到 `ifr_verify_erase_phrase` 的位置。
+- 修正：`Mcu/a174/Inc/mcxa174_rom_api.h` 的 IFR 三欄改為無條件存在，三個
+  `IFR_VerifyErase*` inline 外的 `#if` 一併拿掉，開頭註解改寫為已對照
+  SDK v2.0.0 的狀態。`bootloader_tree_t`（run_bootloader、flash_driver、jump）
+  與 SDK 一致，不需改。基址結論不變：SDK 標頭 `ROM_API_BASE` 寫死為
+  A153 的 0x03003fe0，A174 仍須用 `FSL_FEATURE_ROMAPI_BASE`（0x03005FE0）。
+- 限定：這是 SDK 標頭對照，不是上板實測；仍未編譯、未上板。

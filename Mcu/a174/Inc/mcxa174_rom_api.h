@@ -7,18 +7,22 @@
  *    0x03005FE0 in the vendored MCXA174_features.h (MCXA153 had no such
  *    define, so the old 0x03003FE0 fallback was used there). The fallback
  *    below is kept only as a dead branch and must never be taken on A174.
- *  - FSL_FEATURE_ROMAPI_IFR is 0 on MCXA174, so the three ifr_* function
- *    pointers are already compiled out of flash_driver_interface_t by the
- *    existing #if below.
+ *  - FSL_FEATURE_ROMAPI_IFR is 0 on MCXA174 (no IFR function support),
+ *    but the three ifr_* slots are kept in flash_driver_interface_t anyway,
+ *    because NXP's SDK fsl_romapi.h v2.0.0 lists them unconditionally; dropping
+ *    them would shift flash_read / version by 3 words.
  *
- * !!! UNVERIFIED — HIGHEST RISK ITEM: no NXP fsl_romapi.h exists for
- * MCXA174 in the public SDK (MCXA174/drivers/ has no romapi/ directory),
- * so the ROM API tree / flash-driver vtable layout on A174 could NOT be
- * confirmed from SDK headers. Confirm bootloader_tree_t field order and
- * flash_driver_interface_t function order in the MCXA174 reference manual
- * (MCXAP100M180F41RM, ROM API chapter) before the first flash erase/program.
+ * ROM API layout checked 2026-12-11 against NXP mcux-sdk main
+ * drivers/mcxa_romapi/fsl_romapi.h v2.0.0: flash_driver_interface_t order
+ * matches this file, including the three ifr_verify_erase_* slots, which
+ * are UNCONDITIONAL in the SDK header (no ROMAPI_IFR guard there) even
+ * though FSL_FEATURE_ROMAPI_IFR is 0 on MCXA174; bootloader_tree_t also
+ * matches (run_bootloader, flash_driver, jump). The SDK header hard-codes
+ * ROM_API_BASE 0x03003fe0 (the A153 value), so A174 must keep using
+ * FSL_FEATURE_ROMAPI_BASE (0x03005FE0) as below.
+ * Not compiled, not run on hardware: before the first flash erase/program,
+ * read ROMAPI_GetVersion() / FLASH_GetProperty and check the values look sane.
  * The whole bootloader flash path (eeprom.c) depends on this.
- * Not compiled, not run on hardware.
  */
 //! @brief Root of the bootloader API tree.
 //!
@@ -243,11 +247,11 @@ typedef struct _flash_driver_interface
     status_t (*flash_verify_erase_sector)(flash_config_t *config, uint32_t start, uint32_t lengthInBytes);
     status_t (*flash_get_property)(flash_config_t *config, flash_property_tag_t whichProperty, uint32_t *value);
     /* IFR driver */
-#if !(defined(FSL_FEATURE_ROMAPI_IFR) && (FSL_FEATURE_ROMAPI_IFR == 0U))
+    /* NOTE: kept unconditionally to match NXP SDK fsl_romapi.h v2.0.0, even
+       though FSL_FEATURE_ROMAPI_IFR is 0 on MCXA174. */
     status_t (*ifr_verify_erase_phrase)(flash_config_t *config, uint32_t start, uint32_t lengthInBytes);
     status_t (*ifr_verify_erase_page)(flash_config_t *config, uint32_t start, uint32_t lengthInBytes);
     status_t (*ifr_verify_erase_sector)(flash_config_t *config, uint32_t start, uint32_t lengthInBytes);
-#endif
     status_t (*flash_read)(flash_config_t *config, uint32_t start, uint8_t *dest, uint32_t lengthInBytes);
     /* version */
     uint32_t version;
@@ -501,7 +505,6 @@ static inline status_t FLASH_GetProperty(flash_config_t *config, flash_property_
     return FLASH_API->flash_get_property(config, whichProperty, value);
 }
 
-#if !(defined(FSL_FEATURE_ROMAPI_IFR) && (FSL_FEATURE_ROMAPI_IFR == 0U))
 /*!
  * @brief Verify that the IFR0 phrases are erased
  *
@@ -555,7 +558,6 @@ static inline status_t IFR_VerifyEraseSector(flash_config_t *config, uint32_t st
 {
     return FLASH_API->ifr_verify_erase_sector(config, start, lengthInBytes);
 }
-#endif
 
 /*!
  * @brief Reads flash at locations passed in through parameters
