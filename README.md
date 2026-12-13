@@ -138,7 +138,7 @@ make A174_PC6     # PC6 通訊版本（僅 VLH/VLF/VLL 封裝）
 
 ## 尚未驗證／開放問題（需使用者、datasheet/RM 或原理圖確認）
 
-1. **A174 ROM API tree 佈局＋0x03005FE0 基址**——基址已由 NXP `MCXA174_features.h` rev 1.1（`FSL_FEATURE_ROMAPI_BASE`，註解「ROMAPI tree address」）確認，詳見 `ROMAPI_BASE_CHECK.md`；`flash_driver_interface_t` 順序已對照最新 SDK（mcux-sdk main）`drivers/mcxa_romapi/fsl_romapi.h` v2.0.0，包括無條件存在的三個 `ifr_verify_erase_*` 欄位（2026-12-11，詳見 `ROMAPI_BASE_CHECK.md` 附註）。但該標頭 `ROM_API_BASE` 寫死為 A153 的 0x03003fe0，A174 仍須以 `FSL_FEATURE_ROMAPI_BASE`（0x03005FE0）覆蓋。仍未編譯、未上板；上板前先讀 `ROMAPI_GetVersion()` / `FLASH_GetProperty`，回值合理再做第一次 erase。
+1. **A174 ROM API tree 佈局＋0x03005FE0 基址**——基址已由 NXP `MCXA174_features.h` rev 1.1（`FSL_FEATURE_ROMAPI_BASE`，註解「ROMAPI tree address」）確認，詳見 `ROMAPI_BASE_CHECK.md`；`flash_driver_interface_t` 順序已對照最新 SDK（mcux-sdk main）`drivers/mcxa_romapi/fsl_romapi.h` v2.0.0，包括無條件存在的三個 `ifr_verify_erase_*` 欄位（2026-12-11，詳見 `ROMAPI_BASE_CHECK.md` 附註）。但該標頭 `ROM_API_BASE` 寫死為 A153 的 0x03003fe0，A174 仍須以 `FSL_FEATURE_ROMAPI_BASE`（0x03005FE0）覆蓋。2026-12-12 再以 MCXA174 Reference Manual（MCXAP100M180F41RM Rev.2 §20.2.8）交叉確認：基址 0x03005fe0 與 flash driver 函式順序（含三個 `ifr_*` 在 `flash_read` 之前）都與移植一致，文件層級風險收尾；`jump` 型別已改齊 RM 的 `uint32_t imageBase`。RM 未提 struct 末尾 `version` 欄位（來自 SDK 標頭，未證實也未否定）。仍未編譯、未上板；上板前先讀 `ROMAPI_GetVersion()` / `FLASH_GetProperty`，回值合理再做第一次 erase。
 2. **封裝**：假設 VLH（決定 `CPU_MCXA174VLH` 與 PC6 建置是否有效；VFM 無 PC6）。
 3. MBC/GLIKEY flash-RWX workaround 在 A174 是否需要；MEM0 block 迴圈是否覆蓋 256 KB flash。
 4. `SYSCON.FROLFDIV` reset 值（假設 ÷1 → CTIMER2 來源 12 MHz）。

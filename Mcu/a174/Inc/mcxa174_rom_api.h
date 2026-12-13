@@ -20,6 +20,12 @@
  * matches (run_bootloader, flash_driver, jump). The SDK header hard-codes
  * ROM_API_BASE 0x03003fe0 (the A153 value), so A174 must keep using
  * FSL_FEATURE_ROMAPI_BASE (0x03005FE0) as below.
+ * Cross-checked 2026-12-12 against the MCX A173/A174 Reference Manual
+ * (MCXAP100M180F41RM Rev.2, section 20.2.8): ROM API table at 0x03005fe0
+ * and the flash driver function order (including the three ifr_* slots
+ * before flash_read) match this file; jump takes uint32_t imageBase per
+ * the RM. The RM does not mention the trailing version field (from the
+ * SDK header; neither confirmed nor denied by the RM).
  * Not compiled, not run on hardware: before the first flash erase/program,
  * read ROMAPI_GetVersion() / FLASH_GetProperty and check the values look sane.
  * The whole bootloader flash path (eeprom.c) depends on this.
@@ -311,7 +317,7 @@ typedef struct _bootloader_tree
 {
     void (*run_bootloader)(void *arg);            /*!< Function to start the bootloader executing. */
     const flash_driver_interface_t *flash_driver; /*!< Internal Flash driver API. */
-    void (*jump)(void *arg);
+    void (*jump)(uint32_t imageBase);             /*!< Function to jump to the application image. */
 } bootloader_tree_t;
 
 /** ROM API base address */

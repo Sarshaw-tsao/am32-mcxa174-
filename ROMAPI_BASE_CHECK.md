@@ -63,3 +63,28 @@ README 第 141 行「最高風險、須以 RM 確認」的說法可以降級—�
   與 SDK 一致，不需改。基址結論不變：SDK 標頭 `ROM_API_BASE` 寫死為
   A153 的 0x03003fe0，A174 仍須用 `FSL_FEATURE_ROMAPI_BASE`（0x03005FE0）。
 - 限定：這是 SDK 標頭對照，不是上板實測；仍未編譯、未上板。
+
+## 附註：2026-12-12 以 MCXA174 Reference Manual 交叉確認
+
+來源：NXP《MCX A173 and MCX A174 Reference Manual》
+（MCXAP100M180F41RM，Rev. 2，2025-12-09）§20.2.8 ROM API，頁 698–700。
+https://www.nxp.com/docs/en/reference-manual/MCXAP100M180F41RM.pdf
+
+- 基址：RM 明文「The ROM API table is located at address (0x03005fe0u)」，
+  並定義 `BOOTLOADER_TREE_LOCATION (0x3005fe0u)`。基址不再只有 SDK 標頭
+  一個來源，RM 與 `FSL_FEATURE_ROMAPI_BASE` 一致。
+- `bootloader_tree_t`：RM 順序為 `runBootloader`、`flashDriver`、
+  `jump(uint32_t imageBase)`，與移植的 run_bootloader / flash_driver / jump
+  順序一致。移植把 jump 型別寫成 `void (*jump)(void *arg)`，與 RM 的
+  `uint32_t imageBase` 不同；程式未使用 `->jump`，且兩者皆為 32-bit 傳參，
+  不影響 flash 路徑。2026-12-13 已改齊型別為 `void (*jump)(uint32_t imageBase)`。
+- Flash driver 函式順序：RM Table 101 依序為 Flash_init、Flash_erase_sector、
+  Flash_program_phrase、Flash_program_page、Flash_verify_program、
+  Flash_verify_erase_phrase/page/sector、Flash_get_property、
+  ifr_verify_erase_phrase/page/sector、flash_read——與修正後的
+  `flash_driver_interface_t` 完全一致，含三個 ifr_* 欄位在 flash_read 之前。
+  先前「vtable 順序待 RM 確認」的剩餘風險就此收尾。
+- 未確認：RM Table 101 只列函式，未提移植 struct 末尾的 `version` 欄位；
+  該欄位來自 SDK 標頭，RM 未證實也未否定。仍未編譯、未上板；第一次
+  erase 前先讀 `ROMAPI_GetVersion()` / `FLASH_GetProperty` 核對回值，
+  建議不變。
