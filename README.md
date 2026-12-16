@@ -101,7 +101,7 @@ upstream-main-c-and-makefile.patch 需對上游共用檔案打的 patch（Makefi
 - 中斷向量 96 → **138**；新增 GPIO4/PORT4、LPUART3、ADC1、LPI2C1、CAN0、SmartDMA、eDMA 8ch（原 4ch）、EQDC×2；**移除 USB0、I3C0**。
 - MRCC 時脈／重置位元搬家（見 `blutil.h` 一節）；**A174 無 MRCC SYSTICK divider**（offset 0x14C 是 FLEXCAN0_CLKDIV）。
 - SCG：`SCS=3`（FIRC）編碼相同；`FREQ_SEL(7)` 在 A174 代表 180 MHz。
-- SPC 電壓：A153 為 1.1 V normal / 1.15 V OD；A174 的 `0b11` = 1.2 V OD，`0b10` 在標頭中文字空白（推測為 1.1 V，未確認）。
+- SPC 電壓：A153 為 1.1 V normal / 1.15 V OD；A174 的 `0b11` = 1.2 V OD，`0b10` 經 RM Rev.2（§25.7.11）確認為 Reserved（1.1 V 的 `0b10` 只在 HP_CFG）。2026-12-16 已改 `VDD_LVL(3)`＝1.2 V OD、SRAM `VSM(3)`＝1.2 V，對齊 NXP FRDM-MCXA174 SDK `clock_config.c`（12/45/60/90/180 MHz 全設定皆 1.2 V OD）；1.0 V 在 90 MHz 是否足夠未證明。未編譯、未上板。
 - 封裝：A153 有 VLH 64LQFP（52 GPIO）/ VFT / VFM / VLF；A174 有 VLL 100LQFP（86 GPIO，新增）/ VLH 64LQFP（55）/ VLF 48LQFP（41）/ VFM 32HPQFN（29），**無 VFT**；CPU define 為 `CPU_MCXA174VFM/VLF/VLH/VLL`。
 - SDK `SystemInit` 另有 FPU 開啟與 ECC 初始化，但省略 MBC/GLIKEY flash-RWX workaround 與 VTOR 設定——AM32 自己的 startup + `blutil.h` 會設 VTOR，MBC 部分仍待 RM 確認。
 - **注意**：NXP SDK 的 `startup_MCXA174.c` 向量表本身只有 **137 項**（缺最後一項 `Reserved137`，向量 137），與 `NUMBER_OF_INT_VECTORS`（138）不符；本移植的 `startup_mcxa174.c` 已補上 `Reserved137_IRQHandler`，使表格完整（138 項）。這是刻意偏離 SDK 的修正。
@@ -142,7 +142,7 @@ make A174_PC6     # PC6 通訊版本（僅 VLH/VLF/VLL 封裝）
 2. **封裝**：假設 VLH（決定 `CPU_MCXA174VLH` 與 PC6 建置是否有效；VFM 無 PC6）。
 3. MBC/GLIKEY flash-RWX workaround 在 A174 是否需要；MEM0 block 迴圈是否覆蓋 256 KB flash。
 4. `SYSCON.FROLFDIV` reset 值（假設 ÷1 → CTIMER2 來源 12 MHz）。
-5. SPC `VDD_LVL` 0b10 在 A174 的意義；升到 180 MHz 是否需要 OD 1.2 V（90 MHz 不需要）。
+5. ~~SPC `VDD_LVL` 0b10 在 A174 的意義~~——已解決（2026-12-16）：RM Rev.2 明寫 Reserved，已改 0b11＝1.2 V OD（SRAM VSM 同步改 0b11），對齊 FRDM-MCXA174 SDK 範例；1.0 V 在 90 MHz 是否足夠未證明，功耗略高。未編譯、未上板。
 6. 升頻時的 flash wait state：90 MHz 用 `RWSC(2)` 正確；180 MHz 需 `RWSC(4)`。
 7. `_estack = 0x20001000` 的原意；256 KB 零件用 `FLASH_SIZE_CODE 0x15` 是否正確；ECC 初始化範圍（8 KB）對 48 KB SRAM 是否足夠。
 8. `MCXA174.svd` 未找到（repo 搜尋無）；`openocd.cfg` 的 `target/mcx_a174.cfg` 未確認存在。
